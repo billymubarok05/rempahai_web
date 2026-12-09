@@ -12,7 +12,7 @@
     </form>
     <div class="hero-ingredients">
       {% for item in ingredients %}
-      <a href="{{ url_for('resep', q=item.name) }}" class="ingredient-mini"><img src="{{ item.image }}" alt="{{ item.name }}"><span>{{ item.name }}</span></a>
+      <a href="{{ url_for('resep', bahan=item.name) }}" class="ingredient-mini"><img src="{{ item.image }}" alt="{{ item.name }}"><span>{{ item.name }}</span></a>
       {% endfor %}
     </div>
   </div>

@@ -6,11 +6,12 @@
   <form class="search-wide" action="{{ url_for('resep') }}"><span>⌕</span><input name="q" value="{{ query }}" placeholder="Cari nama resep atau bahan...."><button type="submit">Cari Resep</button></form>
   <div class="recipe-filter-row">
     <div class="chips">
+      {% for b in selected_bahan %}<a class="chip selected chip-bahan" href="{{ url_for('resep', category=category, q=query) }}" title="Hapus filter bahan">{{ b }} <span>✕</span></a>{% endfor %}
       {% for cat in ['Semua','Indonesia','Pedas'] %}<a class="chip {{ 'selected' if category == cat else '' }}" href="{{ url_for('resep', category=cat, q=query) }}">{{ cat }}</a>{% endfor %}
     </div><span class="result-count">{{ recipes|length }} resep ditemukan</span>
   </div>
   <div class="recipe-grid recipe-grid-wide">
-    {% for recipe in recipes %}{% include "_recipe_card.html" %}{% else %}<div class="empty-state">Belum ada resep yang cocok. Coba kata kunci atau kategori lain.</div>{% endfor %}
+    {% for recipe in recipes %}{% include "_recipe_card.html" %}{% else %}<div class="empty-state">{% if selected_bahan %}Belum ada resep yang menggunakan bahan {{ selected_bahan|join(', ') }}. Coba bahan lain.{% else %}Belum ada resep yang cocok. Coba kata kunci atau kategori lain.{% endif %}</div>{% endfor %}
   </div>
 </section>
 {% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Bahan Masakan{% endblock %}
+{% block content %}
+<section class="page-wrap">
+  <div class="page-title"><span class="eyebrow red-eyebrow">KENALI ISI DAPURMU</span><h1>Bahan Masakan</h1><p>Jelajahi berbagai bahan masakan dan temukan resepnya.</p></div>
+  <form class="search-wide" action="{{ url_for('bahan') }}"><span>⌕</span><input name="q" value="{{ query }}" placeholder="Cari bahan...."><button type="submit">Cari</button></form>
+  <div class="alphabet-filter">
+    <a class="{{ 'selected' if not query else '' }}" href="{{ url_for('bahan') }}">Semua</a>
+    {% for letter in "A B C D E F G H I J K L M N O P Q R S T U V W X Y Z".split() %}
+    <a class="{{ 'selected' if query == letter else '' }}" href="{{ url_for('bahan', q=letter) }}">{{ letter }}</a>
+    {% endfor %}
+  </div>
+  <div class="ingredient-grid">
+    {% for item in ingredients %}
+    <a class="ingredient-card" href="{{ url_for('resep', q=item.name) }}"><div class="ingredient-image"><img src="{{ item.image }}" alt="{{ item.name }}"></div><h3>{{ item.name }}</h3><span>{{ item.category }}</span></a>
+    {% else %}<p class="empty-state">Bahan belum ditemukan. Coba kata kunci lain.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

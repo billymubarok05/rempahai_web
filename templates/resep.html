@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Cari Resep{% endblock %}
+{% block content %}
+<section class="page-wrap recipes-page">
+  <div class="page-title"><span class="eyebrow red-eyebrow">IDE MASAKAN SETIAP HARI</span><h1>Temukan Resep Favoritmu</h1><p>Pilih bahan, sesuaikan selera, lalu mulai memasak.</p></div>
+  <form class="search-wide" action="{{ url_for('resep') }}"><span>⌕</span><input name="q" value="{{ query }}" placeholder="Cari nama resep atau bahan...."><button type="submit">Cari Resep</button></form>
+  <div class="recipe-filter-row">
+    <div class="chips">
+      {% for cat in ['Semua','Indonesia','Pedas'] %}<a class="chip {{ 'selected' if category == cat else '' }}" href="{{ url_for('resep', category=cat, q=query) }}">{{ cat }}</a>{% endfor %}
+    </div><span class="result-count">{{ recipes|length }} resep ditemukan</span>
+  </div>
+  <div class="recipe-grid recipe-grid-wide">
+    {% for recipe in recipes %}{% include "_recipe_card.html" %}{% else %}<div class="empty-state">Belum ada resep yang cocok. Coba kata kunci atau kategori lain.</div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

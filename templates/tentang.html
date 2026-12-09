@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Tentang Rempah AI{% endblock %}
+{% block content %}
+<section class="about-hero">
+  <div class="about-copy"><span class="eyebrow">CERITA KAMI</span><h1>Tentang <em>Rempah AI</em></h1><p>Rempah AI adalah platform pencarian resep yang membantu pengguna menemukan ide masakan berdasarkan bahan yang tersedia di rumah. Kami percaya bahwa siapa pun bisa masak enak dengan bahan sederhana.</p><p>Dengan memanfaatkan teknologi AI, Rempah dapat memberikan rekomendasi resep yang sesuai dengan bahan dan kondisi pengguna, sehingga kegiatan memasak terasa lebih mudah, menyenangkan, dan penuh inspirasi.</p><a class="btn btn-light" href="{{ url_for('bahan') }}">Mulai eksplorasi <span>→</span></a></div>
+  <div class="about-mascots"><span><img src="{{ url_for('static', filename='img/mascot.png') }}" alt="Maskot Rempah"></span><span><img src="{{ url_for('static', filename='img/mascot.png') }}" alt="Maskot Rempah"></span><span><img src="{{ url_for('static', filename='img/mascot.png') }}" alt="Maskot Rempah"></span></div>
+</section>
+<section class="section values-section"><div class="section-heading centered"><div><span class="eyebrow red-eyebrow">YANG KAMI PERCAYAI</span><h2>Masak enak, tanpa ribet.</h2><p>Berangkat dari dapur rumah, untuk semua yang suka makan enak.</p></div></div><div class="values-grid"><article><span>▤</span><h3>Misi Kami</h3><p>Membantu lebih banyak orang menemukan ide masakan dari bahan yang ada di rumah.</p></article><article><span>✿</span><h3>Resep Indonesia</h3><p>Fokus pada resep khas Indonesia yang mudah dicoba dan dekat dengan keseharian.</p></article><article><span>♧</span><h3>Komunitas</h3><p>Menghubungkan para pecinta masakan Indonesia untuk saling berbagi inspirasi.</p></article><article><span>✦</span><h3>Selalu Berkembang</h3><p>Menghadirkan fitur dan rekomendasi yang terus berkembang untuk dapurmu.</p></article></div></section>
+{% endblock %}

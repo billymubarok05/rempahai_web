@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Masak Enak dari Bahan yang Ada{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">MASAK LEBIH MUDAH BERSAMA AI</span>
+    <h1>MASAK ENAK<br><em>Dari Bahan</em><br>YANG ADA.</h1>
+    <p>Cari resep berdasarkan bahan masakan<br class="desktop-only"> yang kamu punya di rumah. Praktis, cepat,<br class="desktop-only"> dan selalu ada ide baru.</p>
+    <form class="hero-search" action="{{ url_for('resep') }}">
+      <span>⌕</span><input name="q" placeholder="Masukkan bahan yang kamu punya...." aria-label="Bahan yang tersedia">
+      <button type="submit">Cari Resep</button>
+    </form>
+    <div class="hero-ingredients">
+      {% for item in ingredients %}
+      <a href="{{ url_for('resep', q=item.name) }}" class="ingredient-mini"><img src="{{ item.image }}" alt="{{ item.name }}"><span>{{ item.name }}</span></a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="hero-art">
+    <div class="hero-image-ring"><img src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1100&q=90" alt="Hidangan nasi dan sayuran"></div>
+    <div class="mascot-row"><span><img src="{{ url_for('static', filename='img/mascot.png') }}" alt=""></span><span><img src="{{ url_for('static', filename='img/mascot.png') }}" alt=""></span><span><img src="{{ url_for('static', filename='img/mascot.png') }}" alt=""></span></div>
+    <div class="hero-dots">••••••••••••••••</div>
+  </div>
+</section>
+<section class="section featured-section">
+  <div class="section-heading"><div><span class="eyebrow red-eyebrow">PILIHAN HARI INI</span><h2>Inspirasi resep untukmu</h2><p>Resep praktis, enak, dan mudah dibuat di rumah.</p></div><a class="text-link" href="{{ url_for('resep') }}">Lihat semua resep <span>↗</span></a></div>
+  <div class="recipe-grid">
+    {% for recipe in recipes %}
+      {% include "_recipe_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+<section class="ingredient-band">
+  <div><span class="eyebrow">MULAI DARI DAPURMU</span><h2>Punya bahan apa hari ini?</h2><p>Pilih bahan yang tersedia, biar Rempah AI bantu cari ide masakan.</p><a class="btn btn-light" href="{{ url_for('bahan') }}">Jelajahi bahan <span>→</span></a></div>
+  <div class="ingredient-band-icons">{% for item in ingredients[:4] %}<img src="{{ item.image }}" alt="{{ item.name }}">{% endfor %}</div>
+</section>
+{% endblock %}

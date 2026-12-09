@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Profil Saya{% endblock %}
+{% block content %}
+<div class="profile-layout"><aside class="profile-sidebar"><div class="profile-avatar">👤</div><h3>{{ current_user.name }}</h3><p>{{ current_user.email }}</p><a class="profile-menu active" href="{{ url_for('profil') }}">♙ &nbsp; Profil saya</a><a class="profile-menu" href="#favorites">♡ &nbsp; Resep favorit</a><a class="profile-menu" href="#favorites">♧ &nbsp; Resep saya</a><a class="profile-menu" href="#settings">⚙ &nbsp; Pengaturan</a><a class="profile-menu" href="{{ url_for('logout') }}">⇥ &nbsp; Keluar</a></aside>
+  <section class="profile-content"><span class="eyebrow red-eyebrow">AKUN REMPAH</span><h1>Profil saya</h1><form class="profile-form" id="profileForm"><div class="profile-big-avatar">👤</div><div><label>Nama<input value="{{ current_user.name }}"></label><label>Email<input value="{{ current_user.email }}" type="email" readonly></label><label>Tentang saya<input placeholder="Ceritakan sedikit tentang dirimu"></label><button type="button" class="btn btn-red" onclick="alert('Profil demo siap disambungkan ke database.')">Simpan perubahan</button></div></form>
+  <div id="favorites" class="profile-favorites"><h2>Resep Favorit</h2>{% if favorites %}<div class="recipe-grid">{% for recipe in favorites %}{% include "_recipe_card.html" %}{% endfor %}</div>{% else %}<p>Belum ada resep tersimpan. Jelajahi resep dan tekan ikon ♡ untuk menyimpannya.</p><a class="btn btn-red" href="{{ url_for('resep') }}">Cari resep</a>{% endif %}</div></section>
+</div>
+{% endblock %}

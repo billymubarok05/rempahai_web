@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Masuk' if mode == 'login' else 'Daftar' }}{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-art">
+    <a class="brand auth-brand" href="{{ url_for('home') }}"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="Rempah!"></a>
+    <div class="auth-art-copy"><span class="eyebrow">SELAMAT DATANG DI DAPUR KAMI</span><h1>{{ 'Selamat Datang Kembali!' if mode == 'login' else 'Bergabung dengan Kami!' }}</h1><p>{{ 'Masuk untuk melanjutkan eksplorasi resep favoritmu.' if mode == 'login' else 'Mulai perjalanan memasak yang lebih mudah dan menyenangkan.' }}</p></div>
+    <img class="auth-food" src="https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=1000&q=90" alt="Hidangan ayam berbumbu">
+    <div class="auth-glow"></div>
+  </div>
+  <div class="auth-form-side"><div class="auth-form-wrap">
+    <span class="eyebrow red-eyebrow">{{ 'SENANG MELIHATMU LAGI' if mode == 'login' else 'BUAT AKUN BARU' }}</span>
+    <h2>{{ 'Masuk' if mode == 'login' else 'Daftar' }}</h2><p class="auth-subtitle">{{ 'Masuk ke akun kamu' if mode == 'login' else 'Buat akun baru di Rempah AI' }}</p>
+    <form method="post" class="auth-form">
+      {% if mode == 'register' %}<label>Nama lengkap<input name="name" placeholder="Masukan nama lengkap" required></label>{% endif %}
+      <label>Email<input type="email" name="email" placeholder="Nama@gmail.com" required></label>
+      <label>Kata Sandi<input type="password" name="password" placeholder="Masukan kata sandi" required minlength="4"></label>
+      <div class="auth-options"><label class="remember"><input type="checkbox" name="remember"> Ingat saya</label>{% if mode == 'login' %}<a href="#" onclick="alert('Silakan hubungi admin untuk bantuan akun.');return false">Lupa kata sandi?</a>{% endif %}</div>
+      <button class="btn btn-red auth-submit" type="submit">{{ 'Masuk' if mode == 'login' else 'Daftar' }}</button>
+    </form>
+    <div class="or-divider"><span>Atau</span></div><button class="google-btn" type="button" onclick="alert('Login Google memerlukan konfigurasi OAuth terlebih dahulu.')"><b>G</b> {{ 'Masuk' if mode == 'login' else 'Daftar' }} dengan Google</button>
+    <p class="auth-switch">{{ 'Belum punya akun?' if mode == 'login' else 'Sudah punya akun?' }} <a href="{{ url_for('register' if mode == 'login' else 'login') }}">{{ 'Daftar sekarang' if mode == 'login' else 'Masuk sekarang' }}</a></p>
+  </div></div>
+</section>
+{% endblock %}

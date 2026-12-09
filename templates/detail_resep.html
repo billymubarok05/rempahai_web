@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ recipe.name }}{% endblock %}
+{% block content %}
+<section class="page-wrap detail-page">
+  <div class="breadcrumb"><a href="{{ url_for('home') }}">Beranda</a><span>/</span><a href="{{ url_for('resep') }}">Resep</a><span>/</span><span>{{ recipe.name }}</span></div>
+  <div class="detail-top">
+    <div class="detail-visual"><img src="{{ recipe.image }}" alt="{{ recipe.name }}"><div class="detail-image-caption"><span>RESEP PILIHAN REMPAH</span><strong>Rasa rumahan, selalu istimewa.</strong></div></div>
+    <div class="detail-intro"><span class="eyebrow red-eyebrow">{{ recipe.category }} • RESEP PILIHAN</span><h1>{{ recipe.name }}</h1><div class="detail-meta"><span>◷ {{ recipe.time }} menit</span><span>◈ {{ recipe.difficulty }}</span><span>♧ {{ recipe.servings }} porsi</span></div><p>{{ recipe.desc }}</p><div class="detail-actions"><form action="{{ url_for('favorite', recipe_id=recipe.id) }}" method="post" class="favorite-form"><button class="btn btn-outline"><span>♡</span> Simpan</button></form><button class="btn btn-red" onclick="window.print()">Cetak resep ↗</button></div><div class="detail-tip"><span>✦</span><div><b>Tips Rempah</b><p>Siapkan semua bahan terlebih dahulu agar proses memasak lebih praktis.</p></div></div></div>
+  </div>
+  <div class="detail-columns">
+    <section class="ingredients-panel"><div class="subheading"><div><span class="eyebrow red-eyebrow">SIAPKAN DULU</span><h2>Bahan-bahan</h2></div><span class="serving-pill">{{ recipe.servings }} porsi</span></div>
+      <ul class="ingredient-list">{% for item in recipe.ingredients %}<li><span class="ingredient-check">✓</span><span>{{ item }}</span></li>{% endfor %}</ul>
+    </section>
+    <section class="steps-panel"><span class="eyebrow red-eyebrow">IKUTI LANGKAHNYA</span><h2>Langkah-langkah</h2><ol class="steps-list">{% for step in recipe.steps %}<li><span>{{ loop.index }}</span><p>{{ step }}</p></li>{% endfor %}</ol></section>
+  </div>
+</section>
+{% endblock %}

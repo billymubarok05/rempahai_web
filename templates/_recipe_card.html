@@ -1,0 +1,10 @@
+<article class="recipe-card">
+  <a class="recipe-photo" href="{{ url_for('detail_resep', recipe_id=recipe.id) }}"><img src="{{ recipe.image }}" alt="{{ recipe.name }}"><span class="photo-label">REKOMENDASI</span></a>
+  <div class="recipe-card-body">
+    <div class="recipe-title-row"><a href="{{ url_for('detail_resep', recipe_id=recipe.id) }}"><h3>{{ recipe.name }}</h3></a>
+      <form action="{{ url_for('favorite', recipe_id=recipe.id) }}" method="post" class="favorite-form"><button class="heart {{ 'saved' if recipe.id in favorite_ids else '' }}" aria-label="Simpan {{ recipe.name }}" title="Simpan resep">{{ '♥' if recipe.id in favorite_ids else '♡' }}</button></form>
+    </div>
+    <p class="recipe-description">{{ recipe.desc }}</p>
+    <div class="recipe-meta"><span>◷ {{ recipe.time }} menit</span><span>◈ {{ recipe.difficulty }}</span><span>♧ {{ recipe.servings }} porsi</span></div>
+  </div>
+</article>

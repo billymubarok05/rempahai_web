@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Artikel' if article else 'Tambah Artikel' }}{% endblock %}
+{% block content %}
+<section class="page-wrap editor-page">
+  <div class="breadcrumb"><a href="{{ url_for('home') }}">Beranda</a><span>/</span><a href="{{ url_for('artikel') }}">Artikel</a><span>/</span><span>{{ 'Edit artikel' if article else 'Tambah artikel' }}</span></div>
+  <div class="page-title"><span class="eyebrow red-eyebrow">{{ 'UBAH ARTIKEL' if article else 'TULIS ARTIKEL' }}</span><h1>{{ article.title if article else 'Tulis Artikel Baru' }}</h1><p>{{ 'Perbarui artikel milikmu, lalu simpan perubahannya.' if article else 'Bagikan tips dapur, info bahan, atau inspirasi kuliner ke pembaca Rempah AI.' }}</p></div>
+  <form class="editor-form" method="post">
+    <label>Judul artikel<input type="text" name="title" maxlength="120" required placeholder="Contoh: 5 Cara Menyimpan Cabai agar Tidak Busuk" value="{{ values.get('title', '') }}"></label>
+    <div class="editor-row">
+      <label>Kategori
+        <select name="category">
+          {% for cat in ['Tips memasak', 'Tips dapur', 'Info bahan', 'Kuliner Indonesia', 'Inspirasi resep'] %}<option value="{{ cat }}" {{ 'selected' if values.get('category', 'Tips memasak') == cat else '' }}>{{ cat }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>URL foto<span class="editor-hint">Kosongkan untuk foto default.</span><input type="url" name="image" placeholder="https://..." value="{{ values.get('image', '') }}"></label>
+    </div>
+    <label>Isi artikel<span class="editor-hint">Pisahkan setiap paragraf dengan satu baris kosong.</span><textarea name="body" rows="14" required placeholder="Paragraf pembuka...&#10;&#10;Paragraf kedua...">{{ body_text }}</textarea></label>
+    <div class="editor-actions">
+      <button class="btn btn-red" type="submit">{{ 'Simpan perubahan' if article else 'Bagikan artikel' }}</button>
+      <a class="btn btn-outline" href="{{ url_for('detail_artikel', article_id=article.id) if article else url_for('artikel') }}">Batal</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

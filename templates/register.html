@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Daftar{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-art">
+    <img class="auth-brand" src="{{ url_for('static', filename='img/logo.png') }}" alt="Rempah AI">
+    <div class="auth-art-copy">
+      <h1>Bagikan resep terbaikmu.</h1>
+      <p>Buat akun gratis, unggah resep dan artikel dapurmu, lalu biarkan komunitas Rempah AI mencicipinya.</p>
+    </div>
+    <img class="auth-food" src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85" alt="">
+    <div class="auth-glow"></div>
+  </div>
+  <div class="auth-form-side">
+    <div class="auth-form-wrap">
+      <span class="eyebrow red-eyebrow">BUAT AKUN</span>
+      <h2>Daftar Rempah AI</h2>
+      <p class="auth-subtitle">Butuh waktu kurang dari satu menit untuk mulai berbagi.</p>
+      <form class="auth-form" method="post" action="{{ url_for('register', next=next) }}">
+        <label>Nama lengkap<input type="text" name="name" placeholder="Nama kamu" required value="{{ request.form.get('name', '') }}"></label>
+        <label>Email<input type="email" name="email" placeholder="nama@email.com" required value="{{ request.form.get('email', '') }}"></label>
+        <label>Password<input type="password" name="password" placeholder="Minimal 6 karakter" required minlength="6"></label>
+        <label>Konfirmasi password<input type="password" name="confirm" placeholder="Ulangi password" required minlength="6"></label>
+        <button class="btn btn-red auth-submit" type="submit">Daftar</button>
+      </form>
+      <p class="auth-switch">Sudah punya akun? <a href="{{ url_for('login', next=next) }}">Masuk di sini</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

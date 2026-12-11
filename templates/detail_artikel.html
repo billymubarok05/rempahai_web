@@ -8,14 +8,19 @@
       <span class="article-category">{{ article.category }}</span>
       <h1>{{ article.title }}</h1>
       <div class="article-date">◷ {{ article.date }} · 5 menit baca</div>
+      {% if article.owner_id %}<div class="author-card">{% if article.owner_avatar %}<img class="author-avatar" src="{{ url_for('static', filename='uploads/avatars/' ~ article.owner_avatar) }}" alt="{{ article.owner_name }}">{% else %}<span class="author-avatar">{{ article.owner_name[0]|upper }}</span>{% endif %}<div class="author-info"><span>Ditulis oleh</span><b>{{ article.owner_name }}</b></div></div>{% endif %}
     </header>
     <div class="article-detail-hero"><img src="{{ article.image }}" alt="{{ article.title }}"></div>
     <div class="article-body">
       {% for paragraph in article.body %}<p>{{ paragraph }}</p>{% endfor %}
     </div>
     <div class="article-detail-actions">
-      <a class="btn btn-outline" href="{{ url_for('artikel') }}">← Kembali ke artikel</a>
-      <button class="btn btn-red" onclick="window.print()">Cetak artikel ↗</button>
+      <a class="btn btn-small btn-outline" href="{{ url_for('artikel') }}">← Kembali ke artikel</a>
+      {% if owns(article) %}
+      <a class="btn btn-small btn-outline" href="{{ url_for('edit_article', article_id=article.id) }}">Edit artikel</a>
+      <form method="post" action="{{ url_for('delete_article', article_id=article.id) }}" onsubmit="return confirm('Hapus artikel ini?')"><button class="btn btn-small btn-danger" type="submit">Hapus artikel</button></form>
+      {% endif %}
+      <button class="btn btn-small btn-red" onclick="window.print()">Cetak artikel ↗</button>
     </div>
   </article>
   <section class="related-articles">

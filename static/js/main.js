@@ -17,7 +17,9 @@
         if (!response.ok) throw new Error("Request failed");
         const result = await response.json();
         button.classList.toggle("saved", result.saved);
-        button.textContent = result.saved ? "♥" : "♡";
+        const icon = button.querySelector(".fav-icon");
+        if (icon) icon.textContent = result.saved ? "♥" : "♡";
+        else button.textContent = result.saved ? "♥" : "♡";
       } catch (_) {
         form.submit();
       }

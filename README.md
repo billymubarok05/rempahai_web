@@ -11,6 +11,13 @@ Website multi-halaman untuk konsep **pencarian resep berdasarkan bahan yang ters
 - Halaman tentang.
 - Layout responsif untuk desktop dan mobile.
 
+## Akun & konten pengguna
+- Daftar, masuk, dan keluar (`/register`, `/login`, `/logout`). Password disimpan dengan hash PBKDF2-SHA256.
+- Setelah masuk, tiap user dapat menambah, mengubah, dan menghapus resep (`/resep/baru`) serta artikel (`/artikel/baru`) miliknya sendiri.
+- Halaman profil (`/profil`) berisi info akun, daftar resep & artikel milik user, dan resep favorit.
+- Foto profil dapat diunggah/diganti/dihapus dari halaman profil (JPG/PNG/GIF/WEBP, maks. 4 MB). Foto tampil di header, profil, dan kartu penulis pada detail resep/artikel. File disimpan di `static/uploads/avatars/`.
+- Data akun serta resep/artikel buatan user disimpan di SQLite (`rempah.db`, dibuat otomatis saat pertama dijalankan). Data demo tetap berada di `app.py`.
+
 ## Menjalankan di Windows
 1. Pastikan Python 3.10+ terpasang.
 2. Ekstrak folder ini, lalu buka terminal pada folder `rempah_ai`.

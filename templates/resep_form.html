@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Resep' if recipe else 'Tambah Resep' }}{% endblock %}
+{% block content %}
+<section class="page-wrap editor-page">
+  <div class="breadcrumb"><a href="{{ url_for('home') }}">Beranda</a><span>/</span><a href="{{ url_for('resep') }}">Resep</a><span>/</span><span>{{ 'Edit resep' if recipe else 'Tambah resep' }}</span></div>
+  <div class="page-title"><span class="eyebrow red-eyebrow">{{ 'UBAH RESEP' if recipe else 'BAGIKAN RESEP' }}</span><h1>{{ recipe.name if recipe else 'Tambah Resep Baru' }}</h1><p>{{ 'Perbarui resep milikmu, lalu simpan perubahannya.' if recipe else 'Isi resep andalanmu, resep akan tampil di katalog untuk semua pengguna.' }}</p></div>
+  <form class="editor-form" method="post">
+    <label>Nama resep<input type="text" name="name" maxlength="90" required placeholder="Contoh: Ayam kecap" value="{{ values.get('name', '') }}"></label>
+    <div class="editor-row">
+      <label>Waktu memasak (menit)<input type="number" name="time" min="1" max="999" required placeholder="30" value="{{ values.get('time', '') }}"></label>
+      <label>Jumlah porsi<input type="number" name="servings" min="1" max="50" required placeholder="4" value="{{ values.get('servings', '') }}"></label>
+      <label>Tingkat kesulitan
+        <select name="difficulty">
+          {% for level in ['mudah', 'sedang', 'sulit'] %}<option value="{{ level }}" {{ 'selected' if values.get('difficulty', 'mudah') == level else '' }}>{{ level|capitalize }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Kategori
+        <select name="category">
+          {% for cat in ['Indonesia', 'Pedas'] %}<option value="{{ cat }}" {{ 'selected' if values.get('category', 'Indonesia') == cat else '' }}>{{ cat }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <label>Deskripsi<textarea name="desc" rows="3" required placeholder="Ceritakan singkat tentang resep ini...">{{ values.get('desc', '') }}</textarea></label>
+    <label>URL foto<span class="editor-hint">Kosongkan untuk memakai foto default.</span><input type="url" name="image" placeholder="https://..." value="{{ values.get('image', '') }}"></label>
+    <label>Bahan<span class="editor-hint">Satu bahan per baris.</span><textarea name="ingredients" rows="7" required placeholder="500 gram ayam&#10;4 sdm kecap manis&#10;garam secukupnya">{{ ing_text }}</textarea></label>
+    <label>Langkah memasak<span class="editor-hint">Satu langkah per baris, urut dari atas.</span><textarea name="steps" rows="7" required placeholder="Tumis bawang sampai harum.&#10;Masukkan ayam, aduk rata.">{{ step_text }}</textarea></label>
+    <div class="editor-actions">
+      <button class="btn btn-red" type="submit">{{ 'Simpan perubahan' if recipe else 'Bagikan resep' }}</button>
+      <a class="btn btn-outline" href="{{ url_for('detail_resep', recipe_id=recipe.id) if recipe else url_for('resep') }}">Batal</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

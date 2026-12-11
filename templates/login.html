@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Masuk{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-art">
+    <img class="auth-brand" src="{{ url_for('static', filename='img/logo.png') }}" alt="Rempah AI">
+    <div class="auth-art-copy">
+      <h1>Masak enak dari bahan yang ada.</h1>
+      <p>Masuk untuk menyimpan resep favorit dan membagikan resep andalanmu ke seluruh pengguna Rempah AI.</p>
+    </div>
+    <img class="auth-food" src="https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=900&q=85" alt="">
+    <div class="auth-glow"></div>
+  </div>
+  <div class="auth-form-side">
+    <div class="auth-form-wrap">
+      <span class="eyebrow red-eyebrow">MASUK AKUN</span>
+      <h2>Selamat datang kembali</h2>
+      <p class="auth-subtitle">Masuk dengan akun Rempah AI kamu untuk melanjutkan.</p>
+      <form class="auth-form" method="post" action="{{ url_for('login', next=next) }}">
+        <label>Email<input type="email" name="email" placeholder="nama@email.com" required value="{{ request.form.get('email', '') }}"></label>
+        <label>Password<input type="password" name="password" placeholder="Masukkan password" required></label>
+        <button class="btn btn-red auth-submit" type="submit">Masuk</button>
+      </form>
+      <p class="auth-switch">Belum punya akun? <a href="{{ url_for('register', next=next) }}">Daftar sekarang</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Profil{% endblock %}
+{% block content %}
+<section class="profile-layout">
+  <aside class="profile-sidebar">
+    <div class="profile-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-6.8 8-6.8s8 2.6 8 6.8"/></svg></div>
+    <h3>{{ user.name }}</h3>
+    <p>{{ user.email }}</p>
+    <nav class="profile-menu-nav">
+      <a class="profile-menu active" href="#akun">Akun saya</a>
+      <a class="profile-menu" href="#resep-saya">Resep saya ({{ my_recipes|length }})</a>
+      <a class="profile-menu" href="#artikel-saya">Artikel saya ({{ my_articles|length }})</a>
+      <a class="profile-menu" href="#favorit">Resep favorit ({{ favorite_recipes|length }})</a>
+    </nav>
+    <form class="header-form" action="{{ url_for('logout') }}" method="post"><button class="btn btn-small btn-light" type="submit">Keluar</button></form>
+  </aside>
+  <div class="profile-content">
+    <span class="eyebrow red-eyebrow">RUANG DAPUR PRIBADI</span>
+    <h1>Profil Saya</h1>
+
+    <div class="profile-section" id="akun">
+      <div class="profile-section-head"><h2>Informasi akun</h2></div>
+      <form class="profile-form" method="post" enctype="multipart/form-data">
+        <div class="profile-big-avatar">{% if user.avatar %}<img src="{{ url_for('static', filename='uploads/avatars/' ~ user.avatar) }}" alt="{{ user.name }}">{% else %}👩‍🍳{% endif %}</div>
+        <div>
+          <label>Nama lengkap<input type="text" name="name" required value="{{ user.name }}"></label>
+          <label>Email<input type="email" name="email" required value="{{ user.email }}"></label>
+          <label>Foto profil<span class="editor-hint">JPG, PNG, GIF, atau WEBP. Maksimal 4 MB.</span><input type="file" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+          {% if user.avatar %}<label class="checkbox-label"><input type="checkbox" name="remove_avatar"> Hapus foto profil saat ini</label>{% endif %}
+          <label>Password baru<span class="editor-hint">Kosongkan jika tidak ingin mengubah password.</span><input type="password" name="password" placeholder="Minimal 6 karakter"></label>
+          <label>Konfirmasi password baru<input type="password" name="confirm" placeholder="Ulangi password baru"></label>
+          <button class="btn btn-red" type="submit">Simpan perubahan</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="profile-section" id="resep-saya">
+      <div class="profile-section-head">
+        <h2>Resep saya</h2>
+        <a class="btn btn-small btn-red" href="{{ url_for('add_recipe') }}">+ Tambah resep</a>
+      </div>
+      {% if my_recipes %}
+      <div class="content-list">
+        {% for recipe in my_recipes %}
+        <div class="content-item">
+          <img src="{{ recipe.image }}" alt="{{ recipe.name }}">
+          <div class="content-item-body">
+            <h3><a href="{{ url_for('detail_resep', recipe_id=recipe.id) }}">{{ recipe.name }}</a></h3>
+            <p>{{ recipe.category }} · ◷ {{ recipe.time }} menit · {{ recipe.servings }} porsi · {{ recipe.ingredients|length }} bahan</p>
+          </div>
+          <div class="content-item-actions">
+            <a class="btn btn-small btn-outline" href="{{ url_for('edit_recipe', recipe_id=recipe.id) }}">Edit</a>
+            <form class="header-form" method="post" action="{{ url_for('delete_recipe', recipe_id=recipe.id) }}" onsubmit="return confirm('Hapus resep {{ recipe.name }}?')"><button class="btn btn-small btn-danger" type="submit">Hapus</button></form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="empty-state">Kamu belum membagikan resep. Mulai dari resep andalanmu di dapur.</p>
+      {% endif %}
+    </div>
+
+    <div class="profile-section" id="artikel-saya">
+      <div class="profile-section-head">
+        <h2>Artikel saya</h2>
+        <a class="btn btn-small btn-red" href="{{ url_for('add_article') }}">+ Tambah artikel</a>
+      </div>
+      {% if my_articles %}
+      <div class="content-list">
+        {% for article in my_articles %}
+        <div class="content-item">
+          <img src="{{ article.image }}" alt="{{ article.title }}">
+          <div class="content-item-body">
+            <h3><a href="{{ url_for('detail_artikel', article_id=article.id) }}">{{ article.title }}</a></h3>
+            <p>{{ article.category }} · ◷ {{ article.date }} · {{ article.body|length }} paragraf</p>
+          </div>
+          <div class="content-item-actions">
+            <a class="btn btn-small btn-outline" href="{{ url_for('edit_article', article_id=article.id) }}">Edit</a>
+            <form class="header-form" method="post" action="{{ url_for('delete_article', article_id=article.id) }}" onsubmit="return confirm('Hapus artikel {{ article.title }}?')"><button class="btn btn-small btn-danger" type="submit">Hapus</button></form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="empty-state">Belum ada artikel dari kamu. Tulis tips dapur pertamamu.</p>
+      {% endif %}
+    </div>
+
+    <div class="profile-section profile-favorites" id="favorit">
+      <h2>Resep favorit</h2>
+      <p>Resep yang kamu simpan untuk dicoba nanti.</p>
+      {% if favorite_recipes %}
+      <div class="recipe-grid">
+        {% for recipe in favorite_recipes %}{% include "_recipe_card.html" %}{% endfor %}
+      </div>
+      {% else %}
+      <p class="empty-state">Belum ada resep favorit. Tekan ikon hati pada resep untuk menyimpannya.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

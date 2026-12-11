@@ -1,8 +1,24 @@
-from flask import Flask, render_template, request, redirect, url_for, session
+from flask import Flask, flash, g, render_template, request, redirect, session, url_for
+from functools import wraps
+from datetime import datetime
+import hashlib
+import hmac
+import json
+import os
 import re
+import secrets
+import sqlite3
 
 app = Flask(__name__)
 app.secret_key = "rempah-ai-dev-key-change-this"
+app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "rempah.db")
+AVATAR_DIR = os.path.join(BASE_DIR, "static", "uploads", "avatars")
+AVATAR_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+USER_ID_BASE = 10000
+MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
 
 def uses_ingredient(recipe, name):
     pattern = r'\b' + re.escape(name.lower()) + r'\b'
@@ -115,22 +131,252 @@ ARTICLES = [
     ]},
 ]
 
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password TEXT NOT NULL,
+  avatar TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE TABLE IF NOT EXISTS recipes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  time INTEGER NOT NULL,
+  difficulty TEXT NOT NULL,
+  servings INTEGER NOT NULL,
+  category TEXT NOT NULL,
+  image TEXT NOT NULL,
+  description TEXT NOT NULL,
+  ingredients TEXT NOT NULL,
+  steps TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE TABLE IF NOT EXISTS articles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  category TEXT NOT NULL,
+  title TEXT NOT NULL,
+  image TEXT NOT NULL,
+  date TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+"""
+
+DEFAULT_RECIPE_IMAGE = "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=85"
+DEFAULT_ARTICLE_IMAGE = "https://images.unsplash.com/photo-1466637574441-749b8f19452f?auto=format&fit=crop&w=700&q=85"
+
+def get_db():
+    if "db" not in g:
+        g.db = sqlite3.connect(DB_PATH)
+        g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys = ON")
+    return g.db
+
+@app.teardown_appcontext
+def close_db(exception):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
+
+def init_db():
+    db = sqlite3.connect(DB_PATH)
+    db.executescript(SCHEMA)
+    db.commit()
+    db.close()
+
+def migrate_db():
+    db = sqlite3.connect(DB_PATH)
+    columns = [row[1] for row in db.execute("PRAGMA table_info(users)")]
+    if "avatar" not in columns:
+        db.execute("ALTER TABLE users ADD COLUMN avatar TEXT")
+        db.commit()
+    db.close()
+
+init_db()
+migrate_db()
+
+def save_avatar(upload, user_id):
+    filename = (upload.filename or "").strip()
+    if not filename or "." not in filename:
+        return None, "Pilih file foto yang valid."
+    extension = filename.rsplit(".", 1)[-1].lower()
+    if extension not in AVATAR_EXTENSIONS:
+        return None, "Format foto harus JPG, PNG, GIF, atau WEBP."
+    os.makedirs(AVATAR_DIR, exist_ok=True)
+    name = f"u{user_id}-{secrets.token_hex(8)}.{extension}"
+    upload.save(os.path.join(AVATAR_DIR, name))
+    return name, None
+
+def delete_avatar(name):
+    if not name:
+        return
+    path = os.path.join(AVATAR_DIR, os.path.basename(name))
+    if os.path.isfile(path):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+def hash_password(password):
+    salt = os.urandom(16).hex()
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), 120000)
+    return f"{salt}${digest.hex()}"
+
+def verify_password(password, stored):
+    salt, _, digest = stored.partition("$")
+    if not salt or not digest:
+        return False
+    candidate = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), 120000)
+    return hmac.compare_digest(candidate.hex(), digest)
+
+def get_current_user():
+    if "user" in g:
+        return g.user
+    user = None
+    user_id = session.get("user_id")
+    if user_id:
+        row = get_db().execute("SELECT id, name, email, avatar FROM users WHERE id = ?", (user_id,)).fetchone()
+        user = dict(row) if row else None
+        if user is None:
+            session.pop("user_id", None)
+    g.user = user
+    return user
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if get_current_user() is None:
+            flash("Silakan masuk terlebih dahulu untuk melanjutkan.", "error")
+            return redirect(url_for("login", next=request.path))
+        return view(*args, **kwargs)
+    return wrapped
+
+def owns(item):
+    user = get_current_user()
+    return bool(user and item.get("owner_id") == user["id"])
+
+def safe_next(target):
+    if target and target.startswith("/") and not target.startswith("//"):
+        return target
+    return url_for("home")
+
+def format_today():
+    now = datetime.now()
+    return f"{now.day:02d} {MONTHS_ID[now.month - 1]} {now.year}"
+
+def split_lines(text):
+    return [line.strip() for line in (text or "").splitlines() if line.strip()]
+
+def split_paragraphs(text):
+    parts = re.split(r"\n\s*\n", (text or "").strip())
+    return [re.sub(r"\s*\n\s*", " ", part).strip() for part in parts if part.strip()]
+
+def recipe_from_row(row):
+    return {
+        "id": USER_ID_BASE + row["id"],
+        "owner_id": row["user_id"],
+        "owner_name": row["owner_name"],
+        "owner_avatar": row["owner_avatar"],
+        "name": row["name"],
+        "time": row["time"],
+        "difficulty": row["difficulty"],
+        "servings": row["servings"],
+        "category": row["category"],
+        "image": row["image"],
+        "desc": row["description"],
+        "ingredients": json.loads(row["ingredients"]),
+        "steps": json.loads(row["steps"]),
+        "created_at": row["created_at"],
+    }
+
+def article_from_row(row):
+    return {
+        "id": USER_ID_BASE + row["id"],
+        "owner_id": row["user_id"],
+        "owner_name": row["owner_name"],
+        "owner_avatar": row["owner_avatar"],
+        "category": row["category"],
+        "title": row["title"],
+        "image": row["image"],
+        "date": row["date"],
+        "body": json.loads(row["body"]),
+        "created_at": row["created_at"],
+    }
+
+RECIPE_QUERY = "SELECT r.*, u.name AS owner_name, u.avatar AS owner_avatar FROM recipes r JOIN users u ON u.id = r.user_id"
+ARTICLE_QUERY = "SELECT a.*, u.name AS owner_name, u.avatar AS owner_avatar FROM articles a JOIN users u ON u.id = a.user_id"
+
+def load_user_recipes(user_id=None):
+    sql = RECIPE_QUERY
+    params = ()
+    if user_id is not None:
+        sql += " WHERE r.user_id = ?"
+        params = (user_id,)
+    sql += " ORDER BY r.id DESC"
+    return [recipe_from_row(row) for row in get_db().execute(sql, params).fetchall()]
+
+def load_user_articles(user_id=None):
+    sql = ARTICLE_QUERY
+    params = ()
+    if user_id is not None:
+        sql += " WHERE a.user_id = ?"
+        params = (user_id,)
+    sql += " ORDER BY a.id DESC"
+    return [article_from_row(row) for row in get_db().execute(sql, params).fetchall()]
+
+def all_recipes():
+    return load_user_recipes() + RECIPES
+
+def all_articles():
+    return load_user_articles() + ARTICLES
+
+def find_recipe(recipe_id):
+    if recipe_id >= USER_ID_BASE:
+        rows = load_user_recipes()
+        return next((r for r in rows if r["id"] == recipe_id), None)
+    recipe = next((r for r in RECIPES if r["id"] == recipe_id), None)
+    if recipe is None:
+        return None
+    recipe = dict(recipe)
+    recipe.setdefault("owner_id", None)
+    recipe.setdefault("owner_name", None)
+    recipe.setdefault("owner_avatar", None)
+    return recipe
+
+def find_article(article_id):
+    if article_id >= USER_ID_BASE:
+        rows = load_user_articles()
+        return next((a for a in rows if a["id"] == article_id), None)
+    article = next((a for a in ARTICLES if a["id"] == article_id), None)
+    if article is None:
+        return None
+    article = dict(article)
+    article.setdefault("owner_id", None)
+    article.setdefault("owner_name", None)
+    article.setdefault("owner_avatar", None)
+    return article
+
 def get_favorites():
     return session.get("favorites", [])
 
 @app.context_processor
 def inject_globals():
-    return {"favorite_ids": get_favorites()}
+    return {"favorite_ids": get_favorites(), "current_user": get_current_user(), "owns": owns}
 
 @app.route("/")
 def home():
-    return render_template("home.html", recipes=RECIPES[:3], ingredients=INGREDIENTS[:6])
+    return render_template("home.html", recipes=all_recipes()[:3], ingredients=INGREDIENTS[:6])
 
 @app.route("/bahan")
 def bahan():
     q = request.args.get("q", "").strip().lower()
     items = [i for i in INGREDIENTS if q in i["name"].lower()] if q else INGREDIENTS
-    counts = {i["name"]: sum(1 for r in RECIPES if uses_ingredient(r, i["name"])) for i in INGREDIENTS}
+    recipes = all_recipes()
+    counts = {i["name"]: sum(1 for r in recipes if uses_ingredient(r, i["name"])) for i in INGREDIENTS}
     return render_template("bahan.html", ingredients=items, query=request.args.get("q", ""), counts=counts)
 
 @app.route("/resep")
@@ -138,7 +384,7 @@ def resep():
     q = request.args.get("q", "").strip().lower()
     category = request.args.get("category", "Semua")
     selected = request.args.getlist("bahan")
-    items = RECIPES
+    items = all_recipes()
     if q:
         pattern = re.compile(r'\b' + re.escape(q) + r'\b')
         items = [r for r in items if q in r["name"].lower() or q in r["desc"].lower() or pattern.search(" ".join(r["ingredients"]).lower())]
@@ -149,7 +395,7 @@ def resep():
 
 @app.route("/resep/<int:recipe_id>")
 def detail_resep(recipe_id):
-    recipe = next((r for r in RECIPES if r["id"] == recipe_id), None)
+    recipe = find_recipe(recipe_id)
     if not recipe: return redirect(url_for("resep"))
     return render_template("detail_resep.html", recipe=recipe)
 
@@ -166,21 +412,360 @@ def favorite(recipe_id):
 @app.route("/artikel")
 def artikel():
     q = request.args.get("q", "").lower()
-    items = [a for a in ARTICLES if q in (a["title"] + a["category"]).lower()] if q else ARTICLES
+    items = [a for a in all_articles() if q in (a["title"] + a["category"]).lower()] if q else all_articles()
     return render_template("artikel.html", articles=items, query=request.args.get("q",""))
 
 @app.route("/artikel/<int:article_id>")
 def detail_artikel(article_id):
-    article = next((a for a in ARTICLES if a["id"] == article_id), None)
+    article = find_article(article_id)
     if not article: return redirect(url_for("artikel"))
-    related = [a for a in ARTICLES if a["id"] != article_id and a["category"] == article["category"]]
+    related = [a for a in all_articles() if a["id"] != article_id and a["category"] == article["category"]]
     if len(related) < 2:
-        related += [a for a in ARTICLES if a["id"] != article_id and a not in related]
+        related += [a for a in all_articles() if a["id"] != article_id and a not in related]
     return render_template("detail_artikel.html", article=article, related=related[:3])
 
 @app.route("/tentang")
 def tentang():
     return render_template("tentang.html")
+
+RECIPE_CATEGORIES = ["Indonesia", "Pedas"]
+DIFFICULTIES = ["mudah", "sedang", "sulit"]
+ARTICLE_CATEGORIES = ["Tips memasak", "Tips dapur", "Info bahan", "Kuliner Indonesia", "Inspirasi resep"]
+
+def login_user(user):
+    session["user_id"] = user["id"]
+    g.user = user
+
+def read_int_field(form, field, label, low, high, errors):
+    try:
+        number = int(form.get(field, "").strip())
+    except ValueError:
+        errors.append(f"{label} harus berupa angka.")
+        return None
+    if number < low or number > high:
+        errors.append(f"{label} harus antara {low} dan {high}.")
+        return None
+    return number
+
+def read_recipe_form(form):
+    errors = []
+    name = form.get("name", "").strip()
+    if not name:
+        errors.append("Nama resep wajib diisi.")
+    elif len(name) > 90:
+        errors.append("Nama resep maksimal 90 karakter.")
+    time = read_int_field(form, "time", "Waktu memasak", 1, 999, errors)
+    servings = read_int_field(form, "servings", "Jumlah porsi", 1, 50, errors)
+    difficulty = form.get("difficulty", "mudah")
+    if difficulty not in DIFFICULTIES:
+        errors.append("Tingkat kesulitan tidak valid.")
+        difficulty = "mudah"
+    category = form.get("category", "Indonesia")
+    if category not in RECIPE_CATEGORIES:
+        errors.append("Kategori resep tidak valid.")
+        category = "Indonesia"
+    desc = form.get("desc", "").strip()
+    if not desc:
+        errors.append("Deskripsi resep wajib diisi.")
+    ingredients = split_lines(form.get("ingredients"))
+    if not ingredients:
+        errors.append("Bahan resep minimal satu baris.")
+    steps = split_lines(form.get("steps"))
+    if not steps:
+        errors.append("Langkah memasak minimal satu baris.")
+    data = {
+        "name": name,
+        "time": time,
+        "difficulty": difficulty,
+        "servings": servings,
+        "category": category,
+        "image": form.get("image", "").strip() or DEFAULT_RECIPE_IMAGE,
+        "desc": desc,
+        "ingredients": ingredients,
+        "steps": steps,
+    }
+    return data, errors
+
+def read_article_form(form):
+    errors = []
+    title = form.get("title", "").strip()
+    if not title:
+        errors.append("Judul artikel wajib diisi.")
+    elif len(title) > 120:
+        errors.append("Judul artikel maksimal 120 karakter.")
+    category = form.get("category", ARTICLE_CATEGORIES[0])
+    if category not in ARTICLE_CATEGORIES:
+        errors.append("Kategori artikel tidak valid.")
+        category = ARTICLE_CATEGORIES[0]
+    body = split_paragraphs(form.get("body"))
+    if not body:
+        errors.append("Isi artikel minimal satu paragraf.")
+    data = {
+        "title": title,
+        "category": category,
+        "image": form.get("image", "").strip() or DEFAULT_ARTICLE_IMAGE,
+        "date": format_today(),
+        "body": body,
+    }
+    return data, errors
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if get_current_user():
+        return redirect(url_for("profil"))
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        confirm = request.form.get("confirm", "")
+        errors = []
+        if not name:
+            errors.append("Nama wajib diisi.")
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            errors.append("Format email tidak valid.")
+        if len(password) < 6:
+            errors.append("Password minimal 6 karakter.")
+        if password != confirm:
+            errors.append("Konfirmasi password tidak cocok.")
+        if not errors:
+            db = get_db()
+            if db.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
+                errors.append("Email sudah terdaftar. Silakan masuk atau gunakan email lain.")
+            else:
+                cursor = db.execute("INSERT INTO users (name, email, password) VALUES (?, ?, ?)", (name, email, hash_password(password)))
+                db.commit()
+                login_user({"id": cursor.lastrowid, "name": name, "email": email, "avatar": None})
+                flash(f"Akun berhasil dibuat. Selamat datang, {name}!", "success")
+                return redirect(safe_next(request.args.get("next")))
+        for error in errors:
+            flash(error, "error")
+    return render_template("register.html", next=request.args.get("next", ""))
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if get_current_user():
+        return redirect(url_for("profil"))
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        row = get_db().execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        if row and verify_password(password, row["password"]):
+            login_user({"id": row["id"], "name": row["name"], "email": row["email"], "avatar": row["avatar"]})
+            flash(f"Selamat datang kembali, {row['name']}!", "success")
+            return redirect(safe_next(request.args.get("next")))
+        flash("Email atau password salah.", "error")
+    return render_template("login.html", next=request.args.get("next", ""))
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.pop("user_id", None)
+    g.user = None
+    flash("Anda telah keluar dari akun.", "success")
+    return redirect(url_for("home"))
+
+@app.errorhandler(413)
+def upload_too_large(error):
+    flash("Ukuran foto terlalu besar. Maksimal 4 MB.", "error")
+    return redirect(url_for("profil"))
+
+@app.route("/profil", methods=["GET", "POST"])
+@login_required
+def profil():
+    user = get_current_user()
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        confirm = request.form.get("confirm", "")
+        errors = []
+        if not name:
+            errors.append("Nama wajib diisi.")
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            errors.append("Format email tidak valid.")
+        if password and len(password) < 6:
+            errors.append("Password baru minimal 6 karakter.")
+        if password and password != confirm:
+            errors.append("Konfirmasi password tidak cocok.")
+        new_avatar = user.get("avatar")
+        upload = request.files.get("avatar")
+        if upload and upload.filename:
+            new_avatar, avatar_error = save_avatar(upload, user["id"])
+            if avatar_error:
+                errors.append(avatar_error)
+        elif request.form.get("remove_avatar") == "on":
+            new_avatar = None
+        if not errors:
+            db = get_db()
+            taken = db.execute("SELECT 1 FROM users WHERE email = ? AND id != ?", (email, user["id"])).fetchone()
+            if taken:
+                errors.append("Email sudah dipakai akun lain.")
+            else:
+                if password:
+                    db.execute("UPDATE users SET name = ?, email = ?, avatar = ?, password = ? WHERE id = ?",
+                               (name, email, new_avatar, hash_password(password), user["id"]))
+                else:
+                    db.execute("UPDATE users SET name = ?, email = ?, avatar = ? WHERE id = ?",
+                               (name, email, new_avatar, user["id"]))
+                db.commit()
+                if user.get("avatar") and user["avatar"] != new_avatar:
+                    delete_avatar(user["avatar"])
+                login_user({"id": user["id"], "name": name, "email": email, "avatar": new_avatar})
+                flash("Profil berhasil diperbarui.", "success")
+                return redirect(url_for("profil"))
+        if new_avatar and new_avatar != user.get("avatar"):
+            delete_avatar(new_avatar)
+        for error in errors:
+            flash(error, "error")
+    return render_template(
+        "profil.html",
+        user=user,
+        my_recipes=load_user_recipes(user["id"]),
+        my_articles=load_user_articles(user["id"]),
+        favorite_recipes=[r for r in all_recipes() if r["id"] in get_favorites()],
+    )
+
+@app.route("/resep/baru", methods=["GET", "POST"])
+@login_required
+def add_recipe():
+    user = get_current_user()
+    values, ing_text, step_text = {}, "", ""
+    if request.method == "POST":
+        values, ing_text, step_text = request.form, request.form.get("ingredients", ""), request.form.get("steps", "")
+        data, errors = read_recipe_form(request.form)
+        if not errors:
+            db = get_db()
+            cursor = db.execute(
+                "INSERT INTO recipes (user_id, name, time, difficulty, servings, category, image, description, ingredients, steps)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (user["id"], data["name"], data["time"], data["difficulty"], data["servings"], data["category"],
+                 data["image"], data["desc"], json.dumps(data["ingredients"], ensure_ascii=False),
+                 json.dumps(data["steps"], ensure_ascii=False)),
+            )
+            db.commit()
+            flash("Resep berhasil dibagikan ke katalog.", "success")
+            return redirect(url_for("detail_resep", recipe_id=USER_ID_BASE + cursor.lastrowid))
+        for error in errors:
+            flash(error, "error")
+    return render_template("resep_form.html", recipe=None, values=values, ing_text=ing_text, step_text=step_text)
+
+@app.route("/resep/<int:recipe_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_recipe(recipe_id):
+    recipe = find_recipe(recipe_id)
+    if not recipe:
+        flash("Resep tidak ditemukan.", "error")
+        return redirect(url_for("resep"))
+    if not owns(recipe):
+        flash("Anda tidak punya akses untuk mengubah resep ini.", "error")
+        return redirect(url_for("detail_resep", recipe_id=recipe_id))
+    if request.method == "POST":
+        values, ing_text, step_text = request.form, request.form.get("ingredients", ""), request.form.get("steps", "")
+        data, errors = read_recipe_form(request.form)
+        if not errors:
+            db = get_db()
+            db.execute(
+                "UPDATE recipes SET name = ?, time = ?, difficulty = ?, servings = ?, category = ?, image = ?,"
+                " description = ?, ingredients = ?, steps = ? WHERE id = ? AND user_id = ?",
+                (data["name"], data["time"], data["difficulty"], data["servings"], data["category"], data["image"],
+                 data["desc"], json.dumps(data["ingredients"], ensure_ascii=False),
+                 json.dumps(data["steps"], ensure_ascii=False), recipe_id - USER_ID_BASE, get_current_user()["id"]),
+            )
+            db.commit()
+            flash("Resep berhasil diperbarui.", "success")
+            return redirect(url_for("detail_resep", recipe_id=recipe_id))
+        for error in errors:
+            flash(error, "error")
+    else:
+        values = recipe
+        ing_text = "\n".join(recipe["ingredients"])
+        step_text = "\n".join(recipe["steps"])
+    return render_template("resep_form.html", recipe=recipe, values=values, ing_text=ing_text, step_text=step_text)
+
+@app.route("/resep/<int:recipe_id>/hapus", methods=["POST"])
+@login_required
+def delete_recipe(recipe_id):
+    recipe = find_recipe(recipe_id)
+    if not recipe:
+        flash("Resep tidak ditemukan.", "error")
+        return redirect(url_for("resep"))
+    if not owns(recipe):
+        flash("Anda tidak punya akses untuk menghapus resep ini.", "error")
+        return redirect(url_for("detail_resep", recipe_id=recipe_id))
+    db = get_db()
+    db.execute("DELETE FROM recipes WHERE id = ? AND user_id = ?", (recipe_id - USER_ID_BASE, get_current_user()["id"]))
+    db.commit()
+    if recipe_id in get_favorites():
+        session["favorites"] = [f for f in get_favorites() if f != recipe_id]
+    flash("Resep berhasil dihapus.", "success")
+    return redirect(url_for("profil"))
+
+@app.route("/artikel/baru", methods=["GET", "POST"])
+@login_required
+def add_article():
+    user = get_current_user()
+    values, body_text = {}, ""
+    if request.method == "POST":
+        values, body_text = request.form, request.form.get("body", "")
+        data, errors = read_article_form(request.form)
+        if not errors:
+            db = get_db()
+            cursor = db.execute(
+                "INSERT INTO articles (user_id, category, title, image, date, body) VALUES (?, ?, ?, ?, ?, ?)",
+                (user["id"], data["category"], data["title"], data["image"], data["date"],
+                 json.dumps(data["body"], ensure_ascii=False)),
+            )
+            db.commit()
+            flash("Artikel berhasil dibagikan.", "success")
+            return redirect(url_for("detail_artikel", article_id=USER_ID_BASE + cursor.lastrowid))
+        for error in errors:
+            flash(error, "error")
+    return render_template("artikel_form.html", article=None, values=values, body_text=body_text)
+
+@app.route("/artikel/<int:article_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_article(article_id):
+    article = find_article(article_id)
+    if not article:
+        flash("Artikel tidak ditemukan.", "error")
+        return redirect(url_for("artikel"))
+    if not owns(article):
+        flash("Anda tidak punya akses untuk mengubah artikel ini.", "error")
+        return redirect(url_for("detail_artikel", article_id=article_id))
+    if request.method == "POST":
+        values, body_text = request.form, request.form.get("body", "")
+        data, errors = read_article_form(request.form)
+        if not errors:
+            db = get_db()
+            db.execute(
+                "UPDATE articles SET category = ?, title = ?, image = ?, date = ?, body = ? WHERE id = ? AND user_id = ?",
+                (data["category"], data["title"], data["image"], data["date"],
+                 json.dumps(data["body"], ensure_ascii=False), article_id - USER_ID_BASE, get_current_user()["id"]),
+            )
+            db.commit()
+            flash("Artikel berhasil diperbarui.", "success")
+            return redirect(url_for("detail_artikel", article_id=article_id))
+        for error in errors:
+            flash(error, "error")
+    else:
+        values = article
+        body_text = "\n\n".join(article["body"])
+    return render_template("artikel_form.html", article=article, values=values, body_text=body_text)
+
+@app.route("/artikel/<int:article_id>/hapus", methods=["POST"])
+@login_required
+def delete_article(article_id):
+    article = find_article(article_id)
+    if not article:
+        flash("Artikel tidak ditemukan.", "error")
+        return redirect(url_for("artikel"))
+    if not owns(article):
+        flash("Anda tidak punya akses untuk menghapus artikel ini.", "error")
+        return redirect(url_for("detail_artikel", article_id=article_id))
+    db = get_db()
+    db.execute("DELETE FROM articles WHERE id = ? AND user_id = ?", (article_id - USER_ID_BASE, get_current_user()["id"]))
+    db.commit()
+    flash("Artikel berhasil dihapus.", "success")
+    return redirect(url_for("profil"))
 
 if __name__ == "__main__":
     app.run(debug=True)

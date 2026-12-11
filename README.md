@@ -9,7 +9,6 @@ Website multi-halaman untuk konsep **pencarian resep berdasarkan bahan yang ters
 - Simpan/batal simpan resep favorit berbasis session.
 - Artikel dan tips dapur.
 - Halaman tentang.
-- Masuk/daftar demo dan profil session.
 - Layout responsif untuk desktop dan mobile.
 
 ## Menjalankan di Windows
@@ -32,7 +31,5 @@ Website multi-halaman untuk konsep **pencarian resep berdasarkan bahan yang ters
 
 ## Catatan penting
 - Data resep dan bahan saat ini disimpan sebagai data demo di `app.py`; belum memakai database.
-- Login/daftar menggunakan Flask session untuk demonstrasi. Untuk produksi, tambahkan database, hashing password, validasi, CSRF protection, dan konfigurasi `SECRET_KEY` dari environment.
-- Tombol Google merupakan placeholder UI. Agar benar-benar login dengan Google, konfigurasi OAuth diperlukan.
 - Foto memakai URL gambar eksternal, sehingga browser membutuhkan koneksi internet. Ganti URL pada `app.py` atau template bila ingin memakai aset lokal.
 - Emoji koki digunakan sebagai placeholder maskot. Ganti dengan logo/ilustrasi Rempah AI asli agar kemiripan merek makin tinggi.

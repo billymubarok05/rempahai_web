@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Yellowtail&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=5">
 </head>
 <body>
 <header class="site-header">
@@ -25,14 +25,7 @@
     <a class="{{ 'active' if request.endpoint == 'tentang' else '' }}" href="{{ url_for('tentang') }}">Tentang</a>
   </nav>
   <div class="header-actions">
-    <a class="icon-search" href="{{ url_for('resep') }}" aria-label="Cari resep">⌕</a>
-    {% if current_user %}
-      <a class="btn btn-dark btn-small" href="{{ url_for('profil') }}">Hai, {{ current_user.name.split(' ')[0] }}</a>
-      <a class="btn btn-light btn-small" href="{{ url_for('logout') }}">Keluar</a>
-    {% else %}
-      <a class="btn btn-dark btn-small" href="{{ url_for('login') }}">Masuk</a>
-      <a class="btn btn-light btn-small" href="{{ url_for('register') }}">Daftar</a>
-    {% endif %}
+    <a class="icon-search" href="{{ url_for('resep') }}" aria-label="Cari resep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></a>
   </div>
 </header>
 {% with messages = get_flashed_messages(with_categories=true) %}

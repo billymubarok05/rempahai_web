@@ -2,8 +2,35 @@
 {% block title %}Tentang Rempah AI{% endblock %}
 {% block content %}
 <section class="about-hero">
-  <div class="about-copy"><span class="eyebrow">CERITA KAMI</span><h1>Tentang <em>Rempah AI</em></h1><p>Rempah AI adalah platform pencarian resep yang membantu pengguna menemukan ide masakan berdasarkan bahan yang tersedia di rumah. Kami percaya bahwa siapa pun bisa masak enak dengan bahan sederhana.</p><p>Dengan memanfaatkan teknologi AI, Rempah dapat memberikan rekomendasi resep yang sesuai dengan bahan dan kondisi pengguna, sehingga kegiatan memasak terasa lebih mudah, menyenangkan, dan penuh inspirasi.</p><a class="btn btn-light" href="{{ url_for('bahan') }}">Mulai eksplorasi <span>→</span></a></div>
+  <div class="about-copy">
+    <h1>Tentang Rempah AI</h1>
+    <p>Rempah AI adalah platform pencarian resep yang membantu pengguna menemukan ide masakan berdasarkan bahan yang tersedia di rumah. Kami percaya bahwa siapa pun bisa masak enak dengan bahan sederhana. Rempah hadir untuk membuat aktivitas memasak menjadi lebih mudah, menyenangkan, dan penuh inspirasi.</p>
+    <p>Dengan memanfaatkan teknologi AI, Rempah dapat memberikan rekomendasi resep yang sesuai dengan bahan yang dimiliki pengguna, sehingga pengguna tidak perlu bingung menentukan menu masakan. Rempah juga membantu mengurangi bahan makanan yang terbuang dan mendorong pengguna untuk lebih kreatif dalam mengolah bahan sederhana menjadi hidangan yang menarik dan lezat.</p>
+  </div>
   <div class="about-mascots"><span><img src="{{ url_for('static', filename='img/mascot.png') }}" alt="Maskot Rempah"></span><span><img src="{{ url_for('static', filename='img/mascot.png') }}" alt="Maskot Rempah"></span><span><img src="{{ url_for('static', filename='img/mascot.png') }}" alt="Maskot Rempah"></span></div>
 </section>
-<section class="section values-section"><div class="section-heading centered"><div><span class="eyebrow red-eyebrow">YANG KAMI PERCAYAI</span><h2>Masak enak, tanpa ribet.</h2><p>Berangkat dari dapur rumah, untuk semua yang suka makan enak.</p></div></div><div class="values-grid"><article><span>▤</span><h3>Misi Kami</h3><p>Membantu lebih banyak orang menemukan ide masakan dari bahan yang ada di rumah.</p></article><article><span>✿</span><h3>Resep Indonesia</h3><p>Fokus pada resep khas Indonesia yang mudah dicoba dan dekat dengan keseharian.</p></article><article><span>♧</span><h3>Komunitas</h3><p>Menghubungkan para pecinta masakan Indonesia untuk saling berbagi inspirasi.</p></article><article><span>✦</span><h3>Selalu Berkembang</h3><p>Menghadirkan fitur dan rekomendasi yang terus berkembang untuk dapurmu.</p></article></div></section>
+<section class="section values-section">
+  <div class="values-grid">
+    <article>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+      <h3>Misi Kami</h3>
+      <p>Membantu lebih banyak orang memasak makanan enak di rumah.</p>
+    </article>
+    <article>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="1.5"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg></span>
+      <h3>Resep Indonesia</h3>
+      <p>Fokus pada resep khas Indonesia yang mudah dicoba.</p>
+    </article>
+    <article>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.8-3 2.9-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M16 14.6c2.4.2 4 1.7 4.6 4.4"/></svg></span>
+      <h3>Komunitas</h3>
+      <p>Berkembang bersama pecinta masakan Indonesia.</p>
+    </article>
+    <article>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V6.5M16 20v-6"/><path d="M14.5 4.5H20V10"/><path d="M20 4.5l-6.5 6.5"/></svg></span>
+      <h3>Selalu Berkembang</h3>
+      <p>Menghadirkan fitur dan konten baru secara berkala.</p>
+    </article>
+  </div>
+</section>
 {% endblock %}

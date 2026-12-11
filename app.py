@@ -1,5 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, session, flash
-from functools import wraps
+from flask import Flask, render_template, request, redirect, url_for, session
 import re
 
 app = Flask(__name__)
@@ -119,18 +118,9 @@ ARTICLES = [
 def get_favorites():
     return session.get("favorites", [])
 
-def login_required(view):
-    @wraps(view)
-    def wrapped(*args, **kwargs):
-        if not session.get("user"):
-            flash("Silakan masuk terlebih dahulu untuk menggunakan fitur ini.", "info")
-            return redirect(url_for("login"))
-        return view(*args, **kwargs)
-    return wrapped
-
 @app.context_processor
 def inject_globals():
-    return {"current_user": session.get("user"), "favorite_ids": get_favorites()}
+    return {"favorite_ids": get_favorites()}
 
 @app.route("/")
 def home():
@@ -191,43 +181,6 @@ def detail_artikel(article_id):
 @app.route("/tentang")
 def tentang():
     return render_template("tentang.html")
-
-@app.route("/masuk", methods=["GET","POST"])
-def login():
-    if request.method == "POST":
-        email = request.form.get("email","").strip()
-        password = request.form.get("password","")
-        if email and password:
-            session["user"] = {"name": email.split("@")[0].replace(".", " ").title(), "email": email}
-            flash("Berhasil masuk. Selamat datang kembali!", "success")
-            return redirect(url_for("home"))
-        flash("Email dan kata sandi wajib diisi.", "error")
-    return render_template("auth.html", mode="login")
-
-@app.route("/daftar", methods=["GET","POST"])
-def register():
-    if request.method == "POST":
-        name = request.form.get("name","").strip()
-        email = request.form.get("email","").strip()
-        password = request.form.get("password","")
-        if name and email and password:
-            session["user"] = {"name": name, "email": email}
-            flash("Akun demo berhasil dibuat. Selamat bergabung!", "success")
-            return redirect(url_for("home"))
-        flash("Lengkapi semua kolom terlebih dahulu.", "error")
-    return render_template("auth.html", mode="register")
-
-@app.route("/profil")
-@login_required
-def profil():
-    favorites = [r for r in RECIPES if r["id"] in get_favorites()]
-    return render_template("profil.html", favorites=favorites)
-
-@app.route("/keluar")
-def logout():
-    session.pop("user", None)
-    flash("Anda telah keluar dari akun.", "info")
-    return redirect(url_for("home"))
 
 if __name__ == "__main__":
     app.run(debug=True)
